@@ -87,15 +87,11 @@ js/
   search-store.js          IndexedDB persistence for search index
   search-sync.js           background sync: diff tree, fetch bodies, update index
   search-ui.js             search box + results list DOM helpers
-  file-kind.js             extension → language / preview strategy
   file-ops.js              file/folder CRUD orchestration (create/rename/move/delete/copy link, extracted from app.js)
   html-preview.js          HTML iframe srcdoc + relative assets + link bridge
   login-ui.js              Sign-in + OAuth flow (consumeOAuthRedirect, readSession, finishLogin; extracted from app.js)
   minimap.js               canvas document minimap
-  commit-ui.js             Commit + History drawers
   commit-history-ui.js     Commit panel / History drawer orchestration (extracted from app.js)
-  working-tree.js          multi-file dirty set for Commit
-  diff-util.js             unified diff helpers
   app.js                   assembly point: state, wiring up the modules (login flow now in login-ui.js)
 test/                      unit tests (node:test) for the pure logic
 e2e_smoke_test.py          end-to-end browser test (Playwright)
