@@ -153,9 +153,13 @@ mocked `github.com`); such a thing doesn't exist here yet.
 
 **How to run e2e:** `npx vite --port 8080 --strictPort`, then
 `python3 e2e_smoke_test.py`. CI (`test.yml`) does the same. Core libraries are
-not CDN-mocked; Mammoth is still stubbed for offline DOCX checks.
+not CDN-mocked. The app lazy-loads Mammoth from the pinned npm dependency;
+the browser harness injects a small `window.mammoth` test double so DOCX viewer
+UI checks do not depend on the real conversion library.
 
-## PDF export: never position #pdf-export-container itself
+## Historical note: old html2pdf export positioning regression (not the current PDF path)
+
+> Historical context only. The current Print / Save as PDF implementation is `js/print-export.js` and the browser print dialog; `#pdf-export-container` and `html2pdf()` are not part of the current path.
 
 This regressed twice, so the rule is worth writing down. html2canvas (inside
 html2pdf.js) renders the element **where it actually sits**. As long as
@@ -177,13 +181,17 @@ decodes every page and requires some non-white pixels on it. The size of a JPEG
 stream proves nothing — a blank page compresses to a few KB too — so do not
 replace the pixel check with a byte-length one.
 
-**On-demand libraries still loaded from a CDN** (html2pdf, Mammoth, SheetJS —
-not the Vite core bundle): pin the URL in the loading code and the exact version
-in `package.json` (no `^`). Core editor libraries (EasyMDE, marked, DOMPurify,
-MiniSearch, …) are **not** three-way CDN-pinned anymore; they come from npm via
-`js/vendor.js` and `package-lock.json`.
+**Current dependency loading:** core editor libraries are imported from npm
+through `js/vendor.js`. Mammoth and SheetJS are lazy-loaded with Vite
+`import('mammoth')` / `import('xlsx')` chunks. `package-lock.json` pins the
+resolved versions. `html2pdf` is not used or bundled; PDF creation now goes
+through `js/print-export.js` and the browser's print dialog. The two html2pdf
+sections above are retained only as historical regression notes, not as
+instructions for the current export implementation.
 
-## PDF export: images must never be split across pages
+## Historical note: old html2pdf image page-break regression (not the current PDF path)
+
+> Historical context only. The current Print / Save as PDF implementation is `js/print-export.js`; the html2pdf page-break plugin described below is no longer used.
 
 html2pdf's pagebreak plugin (see `pagebreaks.js` in the bundle) honours
 `page-break-inside: avoid` on an element and inserts a padding div in front of

@@ -1,61 +1,78 @@
 # Next steps (after Vite phase 1)
 
-Phase 1 is done: core libraries via `js/vendor.js` + npm, `vite build` → `dist/`, Cloudflare
-build command/output configured, unit and browser tests green against Vite.
+**Status checked against `main` at `140ab50e35c4d39a8e58bcd6e9444978700d8d6e`.**
+The migration hygiene items below have been reviewed against the current source.
+This is a source/documentation check, not a claim that production environment
+settings or the live deployment were tested.
 
-## Priority A — finish the migration hygiene
+## Priority A — migration hygiene
 
-1. **User-facing error copy** in `js/app.js`  
-   Replace “allow cdn.jsdelivr.net / ERR_BLOCKED_BY_CLIENT” for *core* libraries with text about
-   Vite / production `dist` / module load failure. Keep CDN wording only where Mammoth/SheetJS/
-   html2pdf still load from the network.
+1. **User-facing core-library error copy — reviewed**
+   - The previous CDN-specific error wording was not found in the current
+     `js/app.js` source. Core libraries are imported through `js/vendor.js`
+     and Vite. Reopen this item only if a regression reintroduces CDN wording.
 
-2. **CI workflows**  
-   - `test.yml` e2e job must start **Vite** (not `node serve.mjs`).  
-   - Drop or align duplicate `e2e.yml` (Windows + missing Playwright install).  
-   - One path: ubuntu, `npm ci`, Playwright chromium, `npx vite --port 8080 --strictPort`, wait, `python e2e_smoke_test.py`.
+2. **CI workflows — verified**
+   - `.github/workflows/test.yml` starts Vite, installs Playwright Chromium,
+     waits for port 8080, then runs `python e2e_smoke_test.py`.
+   - No separate `.github/workflows/e2e.yml` exists on the current branch.
 
-3. **e2e dead CDN mocks**  
-   Remove EasyMDE/marked/DOMPurify/MiniSearch entries from `CDN_MOCKS` (they are no longer
-   requested). Keep Mammoth (and SheetJS/html2pdf if tests hit them) stubs/routes.
+3. **E2E CDN mocks — reviewed**
+   - There is no `CDN_MOCKS` list for the core libraries.
+   - The harness injects a Mammoth test double for DOCX viewer checks. The
+     application itself lazy-loads Mammoth and SheetJS from npm-built Vite
+     chunks; no runtime CDN is required. The obsolete Mammoth jsDelivr route
+     has been removed from the harness.
 
-4. **AGENTS-DETAIL.md**  
-   Trim or mark obsolete sections that still describe “no bundler / three-way CDN pin for
-   EasyMDE”. Short `AGENTS.md` already wins on checklist conflicts.
+4. **Architecture and migration documentation — updated**
+   - README, landing-page footer, and this detail file now describe Vite,
+     npm-loaded core libraries, lazy Mammoth/SheetJS chunks, and browser-based
+     Print / Save as PDF consistently.
+   - Historical html2pdf regression notes remain in `AGENTS-DETAIL.md`, but
+     are explicitly marked as historical and not current implementation advice.
 
 ## Priority B — product / quality
 
-5. **Split e2e into independent scenarios**  
-   Each scenario: own browser context (or full reload + fresh mocks), no inherited sidebar
-   query / tree state. Easier failures, parallelisable later.
+5. **Independent E2E scenarios — implemented**
+   - `e2e/harness.py` provides `run_isolated()`.
+   - `e2e/scenarios_main.py` and `e2e/scenarios_commit_search.py` run as
+     separate browser sessions through `e2e_smoke_test.py`.
 
-6. **Optional on-demand libs into the bundle or vendor**  
-   Mammoth, SheetJS, html2pdf — either lazy Vite chunks or stay CDN with clear pin + e2e mock.
-   Goal: offline-friendly DOCX/XLSX/PDF path and fewer “blocked CDN” reports.
+6. **On-demand office libraries — implemented**
+   - Mammoth and SheetJS are lazy-loaded with Vite dynamic imports from npm.
+   - `html2pdf` is unused; PDF output uses `js/print-export.js` and the
+     browser print dialog.
 
-7. **Preview environment variables**  
-   Document (done in README-CLOUDFLARE) and verify `GITHUB_CLIENT_ID` /
-   `GITHUB_CLIENT_SECRET` exist for **Preview** as well as Production so branch previews can
-   OAuth.
+7. **Preview OAuth environment — documentation present; dashboard unverified**
+   - `README-CLOUDFLARE.md` documents the Preview variables and callback URLs.
+   - The repository does not expose Cloudflare dashboard secret values, so
+     actual `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` configuration for
+     Preview cannot be verified from source. Check in the Cloudflare dashboard
+     when changing or validating deployment configuration.
 
-## Priority C — Vite phase 2 (optional, larger)
+## Priority C — Vite phase 2 (optional, not part of migration hygiene)
 
-8. Replace `window.EasyMDE` / `window.marked` / … usage with real ES imports module-by-module.  
-9. Tree-shaking / drop unused highlight.js languages if bundle size matters.  
-10. Consider `experiment/cm6` only after phase 1 hygiene is stable on `main`.
+8. Replace remaining `window.EasyMDE` / `window.marked` / … usage with real
+   ES imports module-by-module.
+9. Tree-shaking / drop unused highlight.js languages if bundle size matters.
+10. Consider `experiment/cm6` only after a separate assessment; do not mix it
+    into migration-hygiene work.
 
-## Do not mix in one PR
+## Separation rules
 
 | Track | Why separate |
-|-------|----------------|
-| Hygiene (A) | Small, safe, unblocks agents and CI docs |
-| e2e split (B5) | Large; failures hard to attribute if mixed with build changes |
-| Vite phase 2 (C) | Touches every editor call site |
-| CM6 experiment | Feature branch; must not destabilise main |
+|---|---|
+| Migration hygiene | Reviewed and synchronized on current `main`; reopen only for a concrete regression |
+| Vite phase 2 | Touches editor call sites and needs its own tests |
+| CM6 experiment | Feature work; must not destabilize the stable editor |
 
-## Done when (phase 1 “closed”)
+## Phase 1 closure
 
-- [x] Prod and local editor load without jsDelivr for core libs  
-- [x] `npm test` and e2e green with Vite  
-- [ ] Docs/landing/CI text match the above (this pack)  
-- [ ] Core-lib error messages no longer blame ad-blockers only  
+- [x] Core libraries load through Vite/npm, not a runtime CDN.
+- [x] Unit and browser test workflows use the Vite dev server.
+- [x] E2E scenarios use isolated browser sessions.
+- [x] Mammoth and SheetJS use lazy npm chunks; html2pdf is no longer used.
+- [x] README, landing-page footer, and agent documentation match the current
+      architecture and PDF export path.
+- [ ] Verify Preview OAuth secrets in the Cloudflare dashboard when access to
+      that dashboard is available.

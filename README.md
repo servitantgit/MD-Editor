@@ -38,8 +38,9 @@ export. Core editor libraries ship from npm via `js/vendor.js` (not from a CDN).
 
 ## Architecture
 
-Plain JavaScript (ES modules), no TypeScript, no bundler — opens directly in
-the browser. Code is split by responsibility:
+Plain JavaScript (ES modules), no TypeScript. Vite resolves npm dependencies
+for development and bundles the production app into `dist/`; the deployed site
+opens in the browser with no install. Code is split by responsibility:
 
 ```
 index.html              HTML shell; loads js/vendor.js (npm libs → window) then js/app.js
@@ -240,7 +241,8 @@ python3 e2e_smoke_test.py             # editing, hybrid autosave + 409, tabs, cr
 - **PDF & office view-only** — click a `.pdf` / `.docx` / `.xlsx` (and related
   office extensions) in the tree to open it as a tab. **Source** shows a stub
   that editing is not supported; **Live / Preview** render the file (native
-  PDF iframe, DOCX via Mammoth, XLSX via SheetJS). The toolbar **Download**
+  PDF iframe, DOCX via Mammoth, XLSX via SheetJS). Mammoth and SheetJS are
+  lazy-loaded as Vite chunks from the pinned npm dependencies. The toolbar **Download**
   button (and the tree menu item) save the original bytes to disk. Save /
   Discard / PDF-export stay disabled for these tabs.
 - **Print… / Save as PDF** — the **Print…** button builds a clean paper layout
@@ -266,9 +268,10 @@ python3 e2e_smoke_test.py             # editing, hybrid autosave + 409, tabs, cr
   Chrome, Firefox and Safari. Very tall images may still span pages — that is
   controlled by the browser, not by a custom page-break plugin.
 - Opening repo `.pdf` / office files is **view-only** (no in-browser editing).
-  DOCX/XLSX preview loads Mammoth / SheetJS from a CDN on first use; offline
-  or blocked CDNs fall back to the Download-only message. PPTX and legacy
-  binary formats (`.doc`, `.ppt`, …) have no client-side renderer yet.
+  DOCX/XLSX preview lazy-loads Mammoth / SheetJS from npm-built Vite chunks;
+  it does not depend on a runtime CDN. If loading or conversion fails, the
+  viewer offers the original file for download. PPTX and legacy binary formats
+  (`.doc`, `.ppt`, …) have no client-side renderer yet.
 - Full-text search degrades to session-only when IndexedDB is unavailable
   (private window, Safari ITP, storage disabled) or the origin quota is
   exceeded; search still works, but results are not persisted.

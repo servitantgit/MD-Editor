@@ -18,8 +18,9 @@ cannot resolve js/vendor.js npm imports):
 Requires: pip install playwright && playwright install chromium
 
 Core editor libraries (EasyMDE, marked, DOMPurify, MiniSearch, …) come from
-js/vendor.js via Vite — they are not mocked here. Mammoth (DOCX preview) still
-loads on demand from jsDelivr and is stubbed offline below.
+js/vendor.js via Vite — they are not mocked here. The app lazy-loads Mammoth
+from its npm dependency; this harness injects a small `window.mammoth` test
+double so DOCX viewer UI checks do not depend on the conversion library.
 """
 import re
 import json
@@ -422,12 +423,6 @@ def install_routes(page):
                lambda r, _: r.fulfill(status=200, content_type="text/css", body=b""))
     page.route(re.compile(r"https://maxcdn\.bootstrapcdn\.com/.*"),
                lambda r, _: r.fulfill(status=200, content_type="text/css", body=b""))
-    # Mammoth may still be requested only if a build falls back to CDN; stub offline.
-    page.route(
-        re.compile(r"https://cdn\.jsdelivr\.net/npm/mammoth@[^/]+/mammoth\.browser\.min\.js"),
-        lambda route, _: route.fulfill(status=200, content_type="text/javascript", body=MAMMOTH_STUB_JS),
-    )
-
 
 def login_test_user(page):
     page.evaluate("""() => {
